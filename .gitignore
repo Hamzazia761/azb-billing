@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Database (contains resident data — keep local only)
+billing.db
+
+# Claude settings
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db

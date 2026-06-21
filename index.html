@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Billing Entry — AZB Colony</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; }
+    .search-row input { flex: 1; border: 1px solid rgba(29,26,22,0.12); border-radius: 16px; background: rgba(255,255,255,0.9); padding: 15px 16px; font: inherit; color: var(--ink); outline: none; transition: border-color 160ms, box-shadow 160ms; }
+    .search-row input:focus { border-color: rgba(15,118,110,0.55); box-shadow: 0 0 0 4px rgba(15,118,110,0.12); }
+    .resident-card { border: 1px solid var(--panel-border); border-radius: 18px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; background: rgba(255,255,255,0.6); margin-bottom: 10px; }
+    .resident-card:last-child { margin-bottom: 0; }
+    .resident-info { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+    .resident-info strong { display: block; font-size: 1.05rem; }
+    .resident-info span { font-size: 0.85rem; color: var(--muted); }
+    .resident-list { margin-top: 4px; }
+    .selected-banner { background: var(--accent-soft); border: 1px solid rgba(15,118,110,0.2); border-radius: 16px; padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .selected-banner .info { font-size: 0.9rem; color: var(--accent-strong); }
+    .selected-banner strong { font-size: 1rem; }
+    #status { font-size: 0.9rem; color: var(--muted); margin-bottom: 12px; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Resident billing software</p>
+        <h1>AZB Colony</h1>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel form-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">Billing</p>
+            <h2 id="pageTitle">New billing entry</h2>
+          </div>
+          <a class="ghost-button" href="landing.html" style="display:inline-block;text-decoration:none;">Back</a>
+        </div>
+
+        <!-- Step 1: Search -->
+        <div id="searchSection">
+          <div class="search-row">
+            <input id="searchQuery" placeholder="Search resident by name or serial #" autofocus>
+            <button class="primary-button" style="white-space:nowrap;" onclick="doSearch()">Search</button>
+          </div>
+          <div id="status">Enter a name or serial number to find a resident.</div>
+          <div class="resident-list" id="residentList"></div>
+        </div>
+
+        <!-- Step 2: Bill form (hidden until resident selected) -->
+        <div id="billSection" style="display:none;">
+          <div class="selected-banner" id="selectedBanner"></div>
+
+          <form id="billForm" class="billing-form" autocomplete="off">
+            <label>
+              <span>Reading date</span>
+              <input id="readingDate" type="date" required>
+            </label>
+
+            <label>
+              <span>Issue date</span>
+              <input id="issueDate" type="date" required>
+            </label>
+
+            <label>
+              <span>Due date</span>
+              <input id="dueDate" type="date" required>
+            </label>
+
+            <label>
+              <span>Present reading</span>
+              <input id="presentReading" type="number" min="0" step="1" placeholder="0" required>
+            </label>
+
+            <label>
+              <span>Unit rate</span>
+              <input id="unitRate" type="number" min="0" step="0.01" placeholder="0.00" required>
+            </label>
+
+            <label>
+              <span>Units consumed</span>
+              <input id="unitsConsumed" type="number" readonly tabindex="-1" placeholder="0" style="background:#f3f3f3;cursor:default;">
+            </label>
+
+            <label>
+              <span>Line losses</span>
+              <input id="lineLosses" type="number" min="0" step="0.01" placeholder="0.00">
+            </label>
+
+            <label>
+              <span>Arrears</span>
+              <input id="arrears" type="number" min="0" step="0.01" placeholder="0.00">
+            </label>
+
+            <label>
+              <span>After due charges</span>
+              <input id="afterDueCharges" type="number" min="0" step="0.01" placeholder="0.00">
+            </label>
+
+            <label>
+              <span>Other charges</span>
+              <input id="otherCharges" type="number" min="0" step="0.01" placeholder="0.00">
+            </label>
+
+            <label>
+              <span>Current bill</span>
+              <input id="currentBill" type="number" readonly tabindex="-1" placeholder="0.00" style="background:#f3f3f3;cursor:default;">
+            </label>
+
+            <label>
+              <span>Payable after due</span>
+              <input id="payableAfterDue" type="number" readonly tabindex="-1" placeholder="0.00" style="background:#f3f3f3;cursor:default;">
+            </label>
+
+            <div class="form-actions">
+              <button class="primary-button" type="submit" id="saveBtn">Save bill</button>
+              <button class="ghost-button" type="button" onclick="resetToSearch()" style="margin-top:4px;">Change resident</button>
+              <p id="saveMsg"  style="display:none; color:#0f766e; font-weight:700; margin:0;"></p>
+              <p id="errorMsg" style="display:none; color:#d32f2f; font-weight:700; margin:0;"></p>
+            </div>
+          </form>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    requireAuth();
+
+    // selected resident state
+    let selectedResident = null;
+    let previousReading  = 0;
+
+    function today() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function setDefaultDates() {
+      document.getElementById('readingDate').value = today();
+      document.getElementById('issueDate').value   = today();
+    }
+
+    // ── Search ───────────────────────────────────────────────────────────────
+    document.getElementById('searchQuery').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); doSearch(); }
+    });
+
+    async function doSearch() {
+      const q = document.getElementById('searchQuery').value.trim();
+      if (!q) return;
+
+      const status = document.getElementById('status');
+      status.textContent = 'Searching…';
+      document.getElementById('residentList').innerHTML = '';
+
+      try {
+        const isSerial = /^\d+$/.test(q);
+        const url = isSerial
+          ? `${apiBase}/api/records/search?serial=${encodeURIComponent(q)}`
+          : `${apiBase}/api/records/search?name=${encodeURIComponent(q)}`;
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('server error');
+        const records = await res.json();
+
+        // group by resident_id, pick the profile row for display
+        const residents = groupByResident(records);
+
+        if (residents.length === 0) {
+          status.textContent = 'No residents found.';
+          return;
+        }
+
+        status.textContent = `${residents.length} resident${residents.length > 1 ? 's' : ''} found — select one to add a bill.`;
+        renderResidentList(residents);
+      } catch {
+        status.textContent = 'Search failed — is the server running?';
+      }
+    }
+
+    function groupByResident(records) {
+      const map = new Map();
+      for (const r of records) {
+        const rid = r.resident_id || r.id;
+        if (!map.has(rid)) map.set(rid, { profile: null, bills: [] });
+        const entry = map.get(rid);
+        if (r.id === r.resident_id) entry.profile = r;
+        else entry.bills.push(r);
+      }
+      return [...map.values()].map(e => ({
+        profile: e.profile || e.bills[0],
+        lastBill: e.bills.length ? e.bills[e.bills.length - 1] : e.profile,
+        billCount: e.bills.length,
+      }));
+    }
+
+    function renderResidentList(residents) {
+      document.getElementById('residentList').innerHTML = residents.map((res, i) => {
+        const p = res.profile;
+        const lastReading = res.lastBill?.present_reading ?? 0;
+        return `
+          <div class="resident-card">
+            <div class="resident-info">
+              <strong>${escHtml(p.name)}</strong>
+              <span>${escHtml(p.street || '—')}</span>
+              <span>Meter: ${escHtml(p.meter_no || '—')}</span>
+              <span>Phase: ${escHtml(p.phase || '—')}</span>
+              <span>Last reading: ${lastReading}</span>
+              <span>Bills on record: ${res.billCount}</span>
+            </div>
+            <button class="primary-button" style="white-space:nowrap;" onclick="selectResident(${i})">Add bill</button>
+          </div>`;
+      }).join('');
+
+      // stash for onclick access
+      window._residentResults = residents;
+    }
+
+    function selectResident(index) {
+      const res = window._residentResults[index];
+      selectedResident = res.profile;
+      previousReading  = res.lastBill?.present_reading ?? 0;
+
+      // Auto-suggest arrears: if last bill is unpaid/uncleared, carry it forward
+      const last = res.lastBill;
+      if (last && last.id !== last.resident_id && !last.paid && !last.cleared) {
+        const today = new Date().toISOString().slice(0, 10);
+        const pastDue = last.due_date && today > last.due_date;
+        document.getElementById('arrears').value = pastDue
+          ? (last.payable_after_due || last.current_bill || 0)
+          : (last.current_bill || 0);
+      } else {
+        document.getElementById('arrears').value = 0;
+      }
+
+      // update banner
+      document.getElementById('selectedBanner').innerHTML = `
+        <div class="info">
+          <strong>${escHtml(selectedResident.name)}</strong>
+          &nbsp;·&nbsp; ${escHtml(selectedResident.street || '')}
+          &nbsp;·&nbsp; Meter: ${escHtml(selectedResident.meter_no || '—')}
+          &nbsp;·&nbsp; Previous reading: <strong>${previousReading}</strong>
+        </div>`;
+
+      document.getElementById('searchSection').style.display = 'none';
+      document.getElementById('billSection').style.display   = 'block';
+      document.getElementById('pageTitle').textContent = 'New billing entry';
+      setDefaultDates();
+      document.getElementById('presentReading').focus();
+      recalculate();
+    }
+
+    function resetToSearch() {
+      selectedResident = null;
+      previousReading  = 0;
+      document.getElementById('billSection').style.display   = 'none';
+      document.getElementById('searchSection').style.display = 'block';
+      document.getElementById('billForm').reset();
+      document.getElementById('saveMsg').style.display = 'none';
+      recalculate();
+    }
+
+    // ── Live calculation ─────────────────────────────────────────────────────
+    ['presentReading','unitRate','lineLosses','arrears','afterDueCharges','otherCharges']
+      .forEach(id => document.getElementById(id).addEventListener('input', recalculate));
+
+    function recalculate() {
+      const pres            = parseFloat(document.getElementById('presentReading').value  || 0);
+      const rate            = parseFloat(document.getElementById('unitRate').value        || 0);
+      const lineLosses      = parseFloat(document.getElementById('lineLosses').value      || 0);
+      const arrears         = parseFloat(document.getElementById('arrears').value         || 0);
+      const afterDue        = parseFloat(document.getElementById('afterDueCharges').value || 0);
+      const otherCharges    = parseFloat(document.getElementById('otherCharges').value    || 0);
+      const units           = Math.max(0, pres - previousReading);
+      const currentBill     = (rate * units) + lineLosses + arrears + otherCharges;
+      const payableAfterDue = currentBill + afterDue;
+      document.getElementById('unitsConsumed').value   = units;
+      document.getElementById('currentBill').value     = currentBill.toFixed(2);
+      document.getElementById('payableAfterDue').value = payableAfterDue.toFixed(2);
+    }
+
+    // ── Save bill ────────────────────────────────────────────────────────────
+    document.getElementById('billForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!selectedResident) return;
+
+      const pres            = parseFloat(document.getElementById('presentReading').value  || 0);
+      const rate            = parseFloat(document.getElementById('unitRate').value        || 0);
+      const lineLosses      = parseFloat(document.getElementById('lineLosses').value      || 0);
+      const arrears         = parseFloat(document.getElementById('arrears').value         || 0);
+      const afterDueCharges = parseFloat(document.getElementById('afterDueCharges').value || 0);
+      const otherCharges    = parseFloat(document.getElementById('otherCharges').value    || 0);
+      const units           = Math.max(0, pres - previousReading);
+      const currentBill     = (rate * units) + lineLosses + arrears + otherCharges;
+      const payableAfterDue = currentBill + afterDueCharges;
+
+      const bill = {
+        id:               crypto.randomUUID(),
+        residentId:       selectedResident.resident_id || selectedResident.id,
+        name:             selectedResident.name,
+        street:           selectedResident.street          || '',
+        meterNo:          selectedResident.meter_no        || '',
+        phase:            selectedResident.phase           || '',
+        connectionDate:   selectedResident.connection_date || '',
+        readingDate:      document.getElementById('readingDate').value,
+        issueDate:        document.getElementById('issueDate').value,
+        dueDate:          document.getElementById('dueDate').value,
+        previousReading:  previousReading,
+        presentReading:   pres,
+        unitsConsumed:    units,
+        unitRate:         rate,
+        lineLosses:       lineLosses,
+        arrears:          arrears,
+        afterDueCharges:  afterDueCharges,
+        otherCharges:     otherCharges,
+        currentBill:      currentBill,
+        payableAfterDue:  payableAfterDue,
+        createdAt:        new Date().toISOString(),
+      };
+
+      const saveBtn  = document.getElementById('saveBtn');
+      const saveMsg  = document.getElementById('saveMsg');
+      const errorMsg = document.getElementById('errorMsg');
+      saveMsg.style.display  = 'none';
+      errorMsg.style.display = 'none';
+      saveBtn.disabled       = true;
+      saveBtn.textContent    = 'Saving…';
+
+      try {
+        const res = await fetch(`${apiBase}/api/records`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bill),
+        });
+        if (!res.ok) throw new Error('server error');
+
+        saveMsg.textContent   = `✓ Bill saved for ${selectedResident.name}!`;
+        saveMsg.style.display = 'block';
+        document.getElementById('billForm').reset();
+        setDefaultDates();
+        previousReading = pres;
+        recalculate();
+        setTimeout(() => { saveMsg.style.display = 'none'; }, 4000);
+      } catch {
+        errorMsg.textContent   = '✗ Failed to save — is the server running?';
+        errorMsg.style.display = 'block';
+      } finally {
+        saveBtn.disabled    = false;
+        saveBtn.textContent = 'Save bill';
+      }
+    });
+
+    function escHtml(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+  </script>
+</body>
+</html>

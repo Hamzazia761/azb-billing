@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Record — Resident Billing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Resident billing software</p>
+        <h1>AZB Colony</h1>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel form-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">Resident details</p>
+            <h2>Edit record</h2>
+          </div>
+          <a class="ghost-button" href="search.html" style="display:inline-block;text-decoration:none;">Back to search</a>
+        </div>
+
+        <form id="billingForm" class="billing-form" autocomplete="off">
+          <label>
+            <span>Serial #</span>
+            <input id="serial" type="number" readonly style="background:#f3f3f3;">
+          </label>
+
+          <label>
+            <span>Name</span>
+            <input id="name" type="text" placeholder="Resident name">
+          </label>
+
+          <label>
+            <span>Street</span>
+            <input id="street" type="text" placeholder="Street or lane">
+          </label>
+
+          <label>
+            <span>Meter no.</span>
+            <input id="meterNo" type="text" placeholder="Meter number">
+          </label>
+
+          <label>
+            <span>Phase</span>
+            <input id="phase" type="text" placeholder="Single / three phase">
+          </label>
+
+          <label>
+            <span>Connection date</span>
+            <input id="connectionDate" type="date">
+          </label>
+
+          <label>
+            <span>Reading date</span>
+            <input id="readingDate" type="date">
+          </label>
+
+          <label>
+            <span>Issue date</span>
+            <input id="issueDate" type="date">
+          </label>
+
+          <label>
+            <span>Due date</span>
+            <input id="dueDate" type="date">
+          </label>
+
+          <label>
+            <span>Previous reading</span>
+            <input id="previousReading" type="number" min="0" step="1" placeholder="0">
+          </label>
+
+          <label>
+            <span>Present reading</span>
+            <input id="presentReading" type="number" min="0" step="1" placeholder="0">
+          </label>
+
+          <label>
+            <span>Unit rate</span>
+            <input id="unitRate" type="number" min="0" step="0.01" placeholder="0.00">
+          </label>
+
+          <label>
+            <span>Units consumed</span>
+            <input id="unitsConsumed" type="number" readonly tabindex="-1" style="background:#f3f3f3;cursor:default;">
+          </label>
+
+          <label>
+            <span>Line losses</span>
+            <input id="lineLosses" type="number" min="0" step="0.01" placeholder="0.00">
+          </label>
+
+          <label>
+            <span>Arrears</span>
+            <input id="arrears" type="number" min="0" step="0.01" placeholder="0.00">
+          </label>
+
+          <label>
+            <span>After due charges</span>
+            <input id="afterDueCharges" type="number" min="0" step="0.01" placeholder="0.00">
+          </label>
+
+          <label>
+            <span>Other charges</span>
+            <input id="otherCharges" type="number" min="0" step="0.01" placeholder="0.00">
+          </label>
+
+          <label>
+            <span>Current bill</span>
+            <input id="currentBill" type="number" readonly tabindex="-1" style="background:#f3f3f3;cursor:default;">
+          </label>
+
+          <label>
+            <span>Payable after due</span>
+            <input id="payableAfterDue" type="number" readonly tabindex="-1" style="background:#f3f3f3;cursor:default;">
+          </label>
+
+          <div class="form-actions">
+            <button class="primary-button" type="submit">Update record</button>
+            <p class="hint" id="updateMsg" style="color:#28a745;display:none;">✓ Record updated successfully!</p>
+            <p class="hint" id="errorMsg" style="color:#d32f2f;display:none;"></p>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    requireAdmin();
+    const form = document.getElementById('billingForm');
+    let currentRecordId = null;
+
+    function val(id)        { return document.getElementById(id).value; }
+    function set(id, v)     { document.getElementById(id).value = v ?? ''; }
+    function flt(id)        { return parseFloat(val(id) || 0); }
+
+    function recalculate() {
+      const prev            = flt('previousReading');
+      const pres            = flt('presentReading');
+      const rate            = flt('unitRate');
+      const lineLosses      = flt('lineLosses');
+      const arrears         = flt('arrears');
+      const afterDue        = flt('afterDueCharges');
+      const otherCharges    = flt('otherCharges');
+      const units           = Math.max(0, pres - prev);
+      const currentBill     = (rate * units) + lineLosses + arrears + otherCharges;
+      const payableAfterDue = currentBill + afterDue;
+      set('unitsConsumed',   units);
+      set('currentBill',     currentBill.toFixed(2));
+      set('payableAfterDue', payableAfterDue.toFixed(2));
+    }
+
+    ['previousReading','presentReading','unitRate','lineLosses','arrears','afterDueCharges','otherCharges']
+      .forEach(id => document.getElementById(id).addEventListener('input', recalculate));
+
+    async function loadRecord() {
+      const recordId = sessionStorage.getItem('editRecordId');
+      if (!recordId) { alert('No record to edit'); window.location.href = 'search.html'; return; }
+      currentRecordId = recordId;
+      try {
+        const res = await fetch(`${apiBase}/api/records/${encodeURIComponent(recordId)}`);
+        if (!res.ok) throw new Error('Record not found');
+        const r = await res.json();
+        set('serial',          r.serial);
+        set('name',            r.name);
+        set('street',          r.street);
+        set('meterNo',         r.meter_no);
+        set('phase',           r.phase);
+        set('connectionDate',  r.connection_date);
+        set('readingDate',     r.reading_date);
+        set('issueDate',       r.issue_date);
+        set('dueDate',         r.due_date);
+        set('previousReading', r.previous_reading);
+        set('presentReading',  r.present_reading);
+        set('unitRate',        r.unit_rate);
+        set('lineLosses',      r.line_losses);
+        set('arrears',         r.arrears);
+        set('afterDueCharges', r.after_due_charges);
+        set('otherCharges',    r.other_charges);
+        recalculate();
+      } catch (err) {
+        alert('Failed to load record: ' + err.message);
+        window.location.href = 'search.html';
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('updateMsg').style.display = 'none';
+      document.getElementById('errorMsg').style.display  = 'none';
+
+      const formData = {
+        id:               currentRecordId,
+        name:             val('name'),
+        street:           val('street'),
+        meterNo:          val('meterNo'),
+        phase:            val('phase'),
+        connectionDate:   val('connectionDate'),
+        readingDate:      val('readingDate'),
+        issueDate:        val('issueDate'),
+        dueDate:          val('dueDate'),
+        previousReading:  flt('previousReading'),
+        presentReading:   flt('presentReading'),
+        unitRate:         flt('unitRate'),
+        lineLosses:       flt('lineLosses'),
+        arrears:          flt('arrears'),
+        afterDueCharges:  flt('afterDueCharges'),
+        otherCharges:     flt('otherCharges'),
+      };
+
+      try {
+        const res = await fetch(`${apiBase}/api/records`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        });
+        if (!res.ok) throw new Error('Failed to update record');
+        document.getElementById('updateMsg').style.display = 'block';
+        setTimeout(() => { window.location.href = 'search.html'; }, 1500);
+      } catch (err) {
+        document.getElementById('errorMsg').textContent = '✗ ' + err.message;
+        document.getElementById('errorMsg').style.display = 'block';
+      }
+    });
+
+    loadRecord();
+  </script>
+</body>
+</html>

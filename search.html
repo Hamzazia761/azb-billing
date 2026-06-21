@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Search records — Resident Billing</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+      .search-wrap { max-width: 1100px; margin: 36px auto; padding: 20px; }
+
+      .search-form { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
+      .search-form input { flex: 1; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(29,26,22,0.12); font: inherit; font-size: 15px; }
+      .search-form input:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.1); }
+
+      #status { color: #555; margin-bottom: 16px; font-size: 0.9rem; min-height: 1.2em; }
+
+      .resident-block { background: white; border-radius: 14px; box-shadow: 0 4px 20px rgba(22,33,18,0.08); margin-bottom: 28px; overflow: hidden; }
+
+      .resident-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: #f0faf8; border-bottom: 1px solid rgba(15,118,110,0.15); gap: 16px; flex-wrap: wrap; }
+      .resident-header .meta { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+      .resident-header .meta strong { font-size: 1.1rem; display: block; }
+      .resident-header .meta span { font-size: 0.83rem; color: #555; }
+
+      .bills-table { width: 100%; border-collapse: collapse; }
+      .bills-table thead th { background: #f9fafb; padding: 10px 14px; text-align: left; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: #666; border-bottom: 1px solid #eee; }
+      .bills-table tbody td { padding: 11px 14px; border-top: 1px solid #f0f0f0; font-size: 0.93rem; vertical-align: middle; }
+      .bills-table tbody tr:hover { background: #fafafa; }
+      .no-bills td { text-align: center; color: #aaa; padding: 20px; font-size: 0.9rem; }
+
+      .edit-btn { background: #0f766e; color: #fff; padding: 5px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }
+      .edit-btn:hover { background: #0d5f57; }
+      .edit-profile-btn { background: transparent; color: #0f766e; border: 1.5px solid #0f766e; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px; }
+      .edit-profile-btn:hover { background: #f0faf8; }
+      .delete-resident-btn { background: transparent; color: #b91c1c; border: 1.5px solid #b91c1c; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px; margin-left: 8px; }
+      .delete-resident-btn:hover { background: #fef2f2; }
+      .delete-selected-btn { background: #b91c1c; color: #fff; border: none; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px; }
+      .delete-selected-btn:hover { background: #991b1b; }
+      .bill-check { width: 16px; height: 16px; cursor: pointer; accent-color: #b91c1c; }
+      .select-all-check { width: 16px; height: 16px; cursor: pointer; accent-color: #0f766e; }
+      .badge-paid    { background:#d1fae5; color:#065f46; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block; }
+      .badge-partial { background:#fef3c7; color:#92400e; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block; }
+      .badge-unpaid  { background:#fee2e2; color:#991b1b; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block; }
+      .badge-cleared { background:#d1fae5; color:#065f46; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block; }
+      .clear-btn { background:transparent; color:#7c3aed; border:1.5px solid #7c3aed; padding:4px 10px; border-radius:8px; cursor:pointer; font-weight:700; font-size:12px; margin-left:5px; }
+      .clear-btn:hover { background:#f5f3ff; }
+    </style>
+  </head>
+  <body style="background:#f6fbfa; padding: 20px;">
+    <div class="search-wrap">
+      <h1 style="margin-bottom:20px;">Search records</h1>
+
+      <form class="search-form" onsubmit="return false;">
+        <input id="q" placeholder="Resident name (partial allowed)" autofocus>
+        <input id="serial" placeholder="Serial #" style="max-width:130px;">
+        <button class="primary-button" onclick="doSearch()">Search</button>
+        <a href="landing.html" class="ghost-button" style="margin-left:4px; text-decoration:none;">Back</a>
+      </form>
+
+      <div id="status">No search yet.</div>
+      <div id="results"></div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+      requireAuth();
+
+      document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Enter') doSearch(); });
+      document.getElementById('serial').addEventListener('keydown', e => { if(e.key==='Enter') doSearch(); });
+
+      async function doSearch() {
+        const name   = document.getElementById('q').value.trim();
+        const serial = document.getElementById('serial').value.trim();
+        if (!name && !serial) { document.getElementById('status').textContent = 'Please enter a name or serial number.'; return; }
+
+        document.getElementById('status').textContent = 'Searching…';
+        document.getElementById('results').innerHTML = '';
+
+        try {
+          const url = serial
+            ? `${apiBase}/api/records/search?serial=${encodeURIComponent(serial)}`
+            : `${apiBase}/api/records/search?name=${encodeURIComponent(name)}`;
+
+          const res = await fetch(url, { credentials: 'include' });
+          if (!res.ok) throw new Error();
+          const records = await res.json();
+
+          const groups = groupByResident(records);
+          document.getElementById('status').textContent =
+            groups.length ? `${groups.length} resident${groups.length>1?'s':''} found.` : 'No results.';
+
+          document.getElementById('results').innerHTML = groups.map(renderGroup).join('');
+        } catch {
+          document.getElementById('status').textContent = 'Search failed — is the server running?';
+        }
+      }
+
+      function groupByResident(records) {
+        const map = new Map();
+        for (const r of records) {
+          const rid = r.resident_id || r.id;
+          if (!map.has(rid)) map.set(rid, { profile: null, bills: [] });
+          const g = map.get(rid);
+          if (r.id === r.resident_id) g.profile = r;
+          else g.bills.push(r);
+        }
+        return [...map.values()].map(g => ({
+          profile: g.profile || g.bills[0],
+          bills: g.bills.sort((a, b) => b.created_at.localeCompare(a.created_at)),
+        }));
+      }
+
+      function renderGroup(g) {
+        const p       = g.profile;
+        const rid     = h(p.resident_id || p.id);
+        const blockId = 'block-' + (p.resident_id || p.id).replace(/[^a-z0-9]/gi, '');
+        const admin   = window.currentUser?.role === 'admin';
+
+        const details = [
+          p.serial          ? `Serial #${h(p.serial)}`                  : null,
+          p.street          ? h(p.street)                                : null,
+          p.meter_no        ? `Meter: ${h(p.meter_no)}`                 : null,
+          p.phase           ? `Phase: ${h(p.phase)}`                    : null,
+          p.connection_date ? `Connected: ${h(p.connection_date)}`      : null,
+        ].filter(Boolean).join('&ensp;·&ensp;');
+
+        const colspan = admin ? 13 : 12;
+
+        const billRows = g.bills.length
+          ? g.bills.map(r => `
+              <tr>
+                ${admin ? `<td style="text-align:center;"><input type="checkbox" class="bill-check" data-id="${h(r.id)}"></td>` : ''}
+                <td>${h(r.reading_date)}</td>
+                <td>${h(r.previous_reading ?? '')}</td>
+                <td>${h(r.present_reading ?? '')}</td>
+                <td>${h(r.units_consumed ?? '')}</td>
+                <td>${h(r.unit_rate ?? '')}</td>
+                <td>${h(r.line_losses || '')}</td>
+                <td>${h(r.arrears || '')}</td>
+                <td>${h(r.after_due_charges || '')}</td>
+                <td>${h(r.other_charges || '')}</td>
+                <td><strong>${h(r.current_bill ?? '')}</strong></td>
+                <td><strong>${h(r.payable_after_due ?? '')}</strong></td>
+                <td style="white-space:nowrap;min-width:140px;">
+                  ${r.cleared
+                    ? `<span class="badge-cleared">Cleared</span>`
+                    : r.paid
+                      ? `<span class="badge-paid">Paid</span>`
+                      : (r.amount_paid > 0)
+                        ? `<span class="badge-partial">Partially Paid</span>`
+                        : `<span class="badge-unpaid">Unpaid</span>`}
+                  ${admin && !r.cleared ? `<button class="clear-btn" onclick="clearBill('${h(r.id)}', this)">Mark clear</button>` : ''}
+                  ${admin ? `<button class="edit-btn" style="margin-left:5px;" onclick="editRecord('${h(r.id)}')">Edit</button>` : ''}
+                </td>
+              </tr>`).join('')
+          : `<tr class="no-bills"><td colspan="${colspan}">No bills on record yet.</td></tr>`;
+
+        return `
+          <div class="resident-block" id="${blockId}">
+            <div class="resident-header">
+              <div class="meta">
+                <strong>${h(p.name)}</strong>
+                <span>${details}</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;align-items:center;">
+                ${admin ? `<button class="delete-selected-btn" onclick="deleteSelected('${blockId}')">Delete selected</button>` : ''}
+                ${admin ? `<button class="edit-profile-btn" onclick="editRecord('${h(p.id)}')">Edit</button>` : ''}
+                ${admin ? `<button class="delete-resident-btn" onclick="deleteResident('${rid}', '${h(p.name)}')">Delete resident</button>` : ''}
+              </div>
+            </div>
+            <table class="bills-table">
+              <thead>
+                <tr>
+                  ${admin ? `<th style="text-align:center;"><input type="checkbox" class="select-all-check" title="Select all" onchange="toggleAll('${blockId}', this.checked)"></th>` : ''}
+                  <th>Reading date</th>
+                  <th>Previous</th>
+                  <th>Present</th>
+                  <th>Units</th>
+                  <th>Rate</th>
+                  <th>Line losses</th>
+                  <th>Arrears</th>
+                  <th>After due</th>
+                  <th>Other charges</th>
+                  <th>Current bill</th>
+                  <th>Payable after due</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>${billRows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      function editRecord(id) {
+        sessionStorage.setItem('editRecordId', id);
+        window.location.href = 'edit-record.html';
+      }
+
+      function toggleAll(blockId, checked) {
+        document.getElementById(blockId).querySelectorAll('.bill-check').forEach(cb => cb.checked = checked);
+      }
+
+      async function deleteSelected(blockId) {
+        const block   = document.getElementById(blockId);
+        const checked = [...block.querySelectorAll('.bill-check:checked')];
+        if (checked.length === 0) { alert('No bills selected.'); return; }
+        if (!confirm(`Delete ${checked.length} selected bill${checked.length > 1 ? 's' : ''}?\nThis cannot be undone.`)) return;
+        try {
+          await Promise.all(checked.map(cb =>
+            fetch(`${apiBase}/api/records/${encodeURIComponent(cb.dataset.id)}`, { method: 'DELETE', credentials: 'include' })
+          ));
+          doSearch();
+        } catch {
+          alert('Failed to delete — is the server running?');
+        }
+      }
+
+      async function deleteResident(residentId, name) {
+        if (!confirm(`Are you sure you want to delete "${name}" and ALL their bills?\nThis cannot be undone.`)) return;
+        try {
+          const res = await fetch(`${apiBase}/api/records/${encodeURIComponent(residentId)}?cascade=true`, { method: 'DELETE', credentials: 'include' });
+          if (!res.ok) throw new Error();
+          doSearch();
+        } catch {
+          alert('Failed to delete — is the server running?');
+        }
+      }
+
+      async function clearBill(id, btn) {
+        if (!confirm('Mark this bill as cleared? This means payment is verified and no arrears will carry forward.')) return;
+        btn.disabled = true; btn.textContent = 'Clearing…';
+        try {
+          const res = await fetch(`${apiBase}/api/records/${encodeURIComponent(id)}/clear`, {
+            method: 'PUT', credentials: 'include',
+          });
+          if (!res.ok) throw new Error();
+          // Replace badge + button with Cleared badge
+          const cell = btn.parentElement;
+          cell.innerHTML = '<span class="badge-cleared">Cleared</span>';
+        } catch {
+          btn.disabled = false; btn.textContent = 'Mark clear';
+          alert('Failed to clear bill — is the server running?');
+        }
+      }
+
+      function h(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    </script>
+  </body>
+</html>

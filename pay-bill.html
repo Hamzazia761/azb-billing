@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pay Bill — AZB Colony</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .wrap { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
+
+    .search-row { display:flex; gap:10px; align-items:center; margin-bottom:18px; }
+    .search-row input { flex:1; border:1px solid rgba(29,26,22,0.12); border-radius:16px; background:rgba(255,255,255,0.9); padding:14px 16px; font:inherit; outline:none; transition:border-color 160ms,box-shadow 160ms; }
+    .search-row input:focus { border-color:rgba(15,118,110,0.55); box-shadow:0 0 0 4px rgba(15,118,110,0.12); }
+
+    #status { color:#555; font-size:0.9rem; min-height:1.2em; margin-bottom:14px; }
+
+    .resident-card { background:white; border-radius:14px; box-shadow:0 4px 20px rgba(22,33,18,0.08); margin-bottom:12px; padding:18px 22px; display:flex; justify-content:space-between; align-items:center; gap:16px; cursor:pointer; transition:box-shadow 150ms; }
+    .resident-card:hover { box-shadow:0 6px 28px rgba(22,33,18,0.13); }
+    .resident-card .meta strong { display:block; font-size:1.05rem; }
+    .resident-card .meta span  { font-size:0.83rem; color:#666; }
+
+    .bill-block { background:white; border-radius:16px; box-shadow:0 4px 20px rgba(22,33,18,0.08); overflow:hidden; }
+    .bill-header { background:#f0faf8; padding:16px 22px; border-bottom:1px solid rgba(15,118,110,0.15); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    .bill-header .name { font-size:1.15rem; font-weight:700; }
+    .bill-header .sub  { font-size:0.83rem; color:#555; }
+
+    .bills-table { width:100%; border-collapse:collapse; }
+    .bills-table th { background:#f9fafb; padding:10px 14px; text-align:left; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.06em; color:#666; border-bottom:1px solid #eee; }
+    .bills-table td { padding:12px 14px; border-top:1px solid #f0f0f0; font-size:0.9rem; vertical-align:middle; }
+    .bills-table tbody tr:hover { background:#fafafa; }
+
+    .amount-col  { font-weight:800; color:#0f766e; }
+    .remaining-col { font-weight:700; color:#b91c1c; }
+    .past-due    { color:#b91c1c; font-size:0.72rem; font-weight:700; background:#fef2f2; border-radius:6px; padding:2px 6px; display:block; margin-top:3px; width:fit-content; }
+
+    .badge-paid    { background:#d1fae5; color:#065f46; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .badge-partial { background:#fef3c7; color:#92400e; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .badge-unpaid  { background:#fee2e2; color:#991b1b; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .badge-cleared { background:#d1fae5; color:#065f46; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .paid-on { color:#059669; font-size:11px; font-weight:600; margin-top:2px; }
+
+    .pay-input { width:90px; padding:6px 10px; border:1.5px solid rgba(29,26,22,0.15); border-radius:8px; font:inherit; font-size:13px; outline:none; }
+    .pay-input:focus { border-color:#0f766e; }
+    .pay-btn   { background:#0f766e; color:#fff; border:none; border-radius:8px; padding:7px 14px; font:inherit; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; }
+    .pay-btn:hover    { background:#0d5f57; }
+    .pay-btn:disabled { background:#7fb8b4; cursor:default; }
+    .clear-btn { background:#7c3aed; color:#fff; border:none; border-radius:8px; padding:7px 14px; font:inherit; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; }
+    .clear-btn:hover    { background:#6d28d9; }
+    .clear-btn:disabled { background:#c4b5fd; cursor:default; }
+
+    .summary-row td { background:#f0faf8; font-weight:700; border-top:2px solid #a7f3d0 !important; }
+    .summary-label { text-align:right; color:#555; }
+    .summary-total { font-size:1.1rem; color:#b91c1c; font-weight:800; }
+  </style>
+</head>
+<body style="background:#f6fbfa; padding:20px;">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+      <div>
+        <p style="margin:0;font-size:0.8rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#0f766e;">Billing</p>
+        <h1 style="margin:4px 0 0;">Pay Bill</h1>
+      </div>
+      <a href="landing.html" class="ghost-button" style="text-decoration:none;">Back</a>
+    </div>
+
+    <!-- Search -->
+    <div id="searchSection">
+      <div class="search-row">
+        <input id="q" placeholder="Search resident by name or serial #" autofocus>
+        <button class="primary-button" style="white-space:nowrap;" onclick="doSearch()">Search</button>
+      </div>
+      <div id="status">Enter a name or serial number to find a resident.</div>
+      <div id="residentList"></div>
+    </div>
+
+    <!-- Bills -->
+    <div id="billSection" style="display:none;">
+      <div class="bill-block">
+        <div class="bill-header">
+          <div>
+            <div class="name" id="residentName"></div>
+            <div class="sub"  id="residentMeta"></div>
+          </div>
+          <button class="ghost-button" onclick="backToSearch()" style="white-space:nowrap;">Back to search</button>
+        </div>
+        <table class="bills-table">
+          <thead>
+            <tr>
+              <th>Issue date</th>
+              <th>Due date</th>
+              <th>Arrears</th>
+              <th>Current bill</th>
+              <th>Amount due</th>
+              <th>Paid so far</th>
+              <th>Remaining</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="billsBody"></tbody>
+          <tfoot id="billsSummary"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    let isAdmin = false;
+    let _currentBills = [];
+    const today = new Date().toISOString().slice(0, 10);
+
+    requireAuth().then(u => { if (u) isAdmin = u.role === 'admin'; });
+
+    document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+    async function doSearch() {
+      const q = document.getElementById('q').value.trim();
+      if (!q) return;
+      document.getElementById('status').textContent = 'Searching…';
+      document.getElementById('residentList').innerHTML = '';
+      try {
+        const isSerial = /^\d+$/.test(q);
+        const url = isSerial
+          ? `${apiBase}/api/records/search?serial=${encodeURIComponent(q)}`
+          : `${apiBase}/api/records/search?name=${encodeURIComponent(q)}`;
+        const res = await fetch(url, { credentials: 'include' });
+        if (!res.ok) throw new Error();
+        const records = await res.json();
+        const groups  = groupByResident(records);
+        if (!groups.length) { document.getElementById('status').textContent = 'No residents found.'; return; }
+        document.getElementById('status').textContent = `${groups.length} resident${groups.length > 1 ? 's' : ''} found — select one.`;
+        renderResidentList(groups);
+      } catch {
+        document.getElementById('status').textContent = 'Search failed — is the server running?';
+      }
+    }
+
+    function groupByResident(records) {
+      const map = new Map();
+      for (const r of records) {
+        const rid = r.resident_id || r.id;
+        if (!map.has(rid)) map.set(rid, { profile: null, bills: [] });
+        const g = map.get(rid);
+        if (r.id === r.resident_id) g.profile = r;
+        else g.bills.push(r);
+      }
+      return [...map.values()].map(g => ({
+        profile: g.profile || g.bills[0],
+        bills:   g.bills.sort((a, b) => b.created_at.localeCompare(a.created_at)),
+      }));
+    }
+
+    function paymentStatus(r) {
+      if (r.cleared) return 'cleared';
+      const due = amountDue(r);
+      if ((r.amount_paid || 0) >= due && due > 0) return 'paid';
+      if ((r.amount_paid || 0) > 0) return 'partial';
+      return 'unpaid';
+    }
+
+    function amountDue(r) {
+      const pastDue = r.due_date && today > r.due_date;
+      return pastDue ? (r.payable_after_due || r.current_bill || 0) : (r.current_bill || 0);
+    }
+
+    function remaining(r) {
+      return Math.max(0, amountDue(r) - (r.amount_paid || 0));
+    }
+
+    function renderResidentList(groups) {
+      window._groups = groups;
+      document.getElementById('residentList').innerHTML = groups.map((g, i) => {
+        const outstanding = g.bills.reduce((s, b) => s + remaining(b), 0);
+        return `
+          <div class="resident-card" onclick="selectResident(${i})">
+            <div class="meta">
+              <strong>${h(g.profile.name)}</strong>
+              <span>${metaStr(g.profile)}</span>
+            </div>
+            <span style="font-size:13px;font-weight:700;color:${outstanding > 0 ? '#b91c1c' : '#059669'};">
+              ${outstanding > 0 ? `Rs ${outstanding.toLocaleString()} outstanding` : 'All paid'}
+            </span>
+          </div>`;
+      }).join('');
+    }
+
+    function metaStr(p) {
+      return [p.serial ? 'Serial #' + p.serial : null, p.street, p.meter_no ? 'Meter: ' + p.meter_no : null].filter(Boolean).join(' · ');
+    }
+
+    function selectResident(index) {
+      const g = window._groups[index];
+      document.getElementById('residentName').textContent = g.profile.name;
+      document.getElementById('residentMeta').textContent = metaStr(g.profile);
+      _currentBills = g.bills.map(b => Object.assign({}, b)); // local copy
+      renderBills();
+      document.getElementById('searchSection').style.display = 'none';
+      document.getElementById('billSection').style.display   = 'block';
+    }
+
+    function renderBills() {
+      if (!_currentBills.length) {
+        document.getElementById('billsBody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:#aaa;padding:20px;">No bills on record.</td></tr>';
+        document.getElementById('billsSummary').innerHTML = '';
+        return;
+      }
+
+      document.getElementById('billsBody').innerHTML = _currentBills.map(r => {
+        const pastDue  = r.due_date && today > r.due_date;
+        const due      = amountDue(r);
+        const paid     = r.amount_paid || 0;
+        const rem      = Math.max(0, due - paid);
+        const status   = paymentStatus(r);
+        const cleared  = r.cleared;
+
+        const badge = {
+          cleared: `<span class="badge-cleared">Cleared</span>`,
+          paid:    `<span class="badge-paid">Paid</span>${r.paid_at ? `<div class="paid-on">on ${r.paid_at.slice(0,10)}</div>` : ''}`,
+          partial: `<span class="badge-partial">Partially Paid</span>`,
+          unpaid:  `<span class="badge-unpaid">Unpaid</span>`,
+        }[status];
+
+        const canPay = status === 'unpaid' || status === 'partial';
+        const actionHtml = canPay ? `
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <input type="number" class="pay-input" id="inp-${h(r.id)}" min="1" step="0.01" placeholder="Amount" style="width:100px;">
+            <button class="pay-btn" id="pay-${h(r.id)}" onclick="submitPayment('${h(r.id)}')">Pay</button>
+            ${isAdmin ? `<button class="clear-btn" id="clr-${h(r.id)}" onclick="submitClear('${h(r.id)}')">Mark clear</button>` : ''}
+          </div>` : (isAdmin ? `<button class="clear-btn" id="clr-${h(r.id)}" onclick="submitClear('${h(r.id)}')">Mark clear</button>` : '');
+
+        return `
+          <tr id="row-${h(r.id)}">
+            <td>${h(r.issue_date || '—')}</td>
+            <td>
+              ${h(r.due_date || '—')}
+              ${pastDue && rem > 0 ? '<span class="past-due">PAST DUE</span>' : ''}
+            </td>
+            <td>${r.arrears ? 'Rs ' + Number(r.arrears).toLocaleString() : '—'}</td>
+            <td>${r.current_bill != null ? 'Rs ' + Number(r.current_bill).toLocaleString() : '—'}</td>
+            <td class="amount-col">Rs ${due.toLocaleString()}</td>
+            <td>${paid > 0 ? 'Rs ' + paid.toLocaleString() : '—'}</td>
+            <td class="${rem > 0 ? 'remaining-col' : ''}">${rem > 0 ? 'Rs ' + rem.toLocaleString() : '—'}</td>
+            <td id="status-${h(r.id)}">${badge}</td>
+            <td id="action-${h(r.id)}">${actionHtml}</td>
+          </tr>`;
+      }).join('');
+
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const totalRemaining = _currentBills.reduce((s, r) => s + remaining(r), 0);
+      const anyPartial     = _currentBills.some(r => paymentStatus(r) === 'partial');
+
+      if (totalRemaining > 0) {
+        document.getElementById('billsSummary').innerHTML = `
+          <tr class="summary-row">
+            <td colspan="6" class="summary-label">Total payable</td>
+            <td class="summary-total" colspan="3">Rs ${totalRemaining.toLocaleString()}</td>
+          </tr>`;
+      } else {
+        document.getElementById('billsSummary').innerHTML = '';
+      }
+    }
+
+    async function submitPayment(id) {
+      const inp = document.getElementById(`inp-${id}`);
+      const btn = document.getElementById(`pay-${id}`);
+      const amount = parseFloat(inp.value);
+      if (!amount || amount <= 0) { inp.focus(); return; }
+
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const res = await fetch(`${apiBase}/api/records/${encodeURIComponent(id)}/pay`, {
+          method: 'PUT', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount_paid: amount }),
+        });
+        if (!res.ok) { const d = await res.json(); alert(d.error || 'Failed'); btn.disabled = false; btn.textContent = 'Pay'; return; }
+        const data = await res.json();
+
+        // Update local state
+        const bill = _currentBills.find(b => b.id === id);
+        if (bill) { bill.amount_paid = data.amount_paid; if (data.paid) { bill.paid = 1; bill.paid_at = data.paid_at; } }
+        renderBills();
+      } catch {
+        btn.disabled = false; btn.textContent = 'Pay';
+        alert('Server error — is it running?');
+      }
+    }
+
+    async function submitClear(id) {
+      const btn = document.getElementById(`clr-${id}`);
+      if (!confirm('Mark this bill as fully cleared? This records full payment and removes arrears carry-forward.')) return;
+      btn.disabled = true; btn.textContent = 'Clearing…';
+      try {
+        const res = await fetch(`${apiBase}/api/records/${encodeURIComponent(id)}/clear`, {
+          method: 'PUT', credentials: 'include',
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        const bill = _currentBills.find(b => b.id === id);
+        if (bill) { bill.paid = 1; bill.cleared = 1; bill.amount_paid = data.amount_paid; bill.paid_at = new Date().toISOString(); }
+        renderBills();
+      } catch {
+        btn.disabled = false; btn.textContent = 'Mark clear';
+        alert('Server error — is it running?');
+      }
+    }
+
+    function backToSearch() {
+      document.getElementById('billSection').style.display   = 'none';
+      document.getElementById('searchSection').style.display = 'block';
+    }
+
+    function h(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Manage Users — AZB Colony</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .wrap { max-width: 720px; margin: 40px auto; padding: 0 20px; }
+
+    .card { background:white; border-radius:16px; box-shadow:0 4px 24px rgba(22,33,18,0.09); padding:32px; margin-bottom:28px; }
+    .card h2 { margin:0 0 20px; font-size:1.2rem; }
+
+    .add-form { display:grid; gap:14px; }
+    .add-form label { display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:600; color:#333; }
+    .add-form input, .add-form select {
+      padding:11px 14px; border:1.5px solid rgba(29,26,22,0.14); border-radius:10px;
+      font:inherit; font-size:14px; outline:none; transition:border-color 150ms;
+    }
+    .add-form input:focus, .add-form select:focus { border-color:#0f766e; box-shadow:0 0 0 3px rgba(15,118,110,0.1); }
+    .add-form .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+    .submit-row { display:flex; align-items:center; gap:14px; margin-top:4px; }
+    .submit-row button { background:#0f766e; color:#fff; border:none; border-radius:10px; padding:11px 24px; font:inherit; font-weight:700; font-size:14px; cursor:pointer; }
+    .submit-row button:hover { background:#0d5f57; }
+    .submit-row button:disabled { background:#7fb8b4; cursor:default; }
+    #addMsg { font-size:13px; font-weight:600; color:#0f766e; display:none; }
+    #addErr { font-size:13px; font-weight:600; color:#b91c1c; display:none; }
+
+    .users-table { width:100%; border-collapse:collapse; }
+    .users-table th { text-align:left; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em; color:#666; padding:8px 12px; border-bottom:2px solid #eee; }
+    .users-table td { padding:11px 12px; border-top:1px solid #f0f0f0; font-size:14px; vertical-align:middle; }
+    .users-table tbody tr:hover { background:#fafafa; }
+    .badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12px; font-weight:700; }
+    .badge-admin { background:#d1fae5; color:#065f46; }
+    .badge-user  { background:#e0e7ff; color:#3730a3; }
+    .del-btn { background:transparent; color:#b91c1c; border:1.5px solid #b91c1c; padding:4px 12px; border-radius:8px; cursor:pointer; font-weight:700; font-size:12px; }
+    .del-btn:hover { background:#fef2f2; }
+    .del-btn:disabled { opacity:0.4; cursor:default; }
+    .pw-btn { background:transparent; color:#2563eb; border:1.5px solid #2563eb; padding:4px 12px; border-radius:8px; cursor:pointer; font-weight:700; font-size:12px; margin-right:6px; }
+    .pw-btn:hover { background:#eff6ff; }
+    .you-tag { font-size:11px; color:#888; margin-left:6px; }
+
+    /* Modal */
+    #pwModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:1000; align-items:center; justify-content:center; }
+    #pwModal.open { display:flex; }
+    .modal-box { background:white; border-radius:18px; padding:36px 32px; width:100%; max-width:420px; box-shadow:0 12px 48px rgba(0,0,0,0.18); }
+    .modal-box h3 { margin:0 0 4px; font-size:1.15rem; }
+    .modal-box .modal-sub { color:#666; font-size:13px; margin:0 0 22px; }
+    .modal-field { display:flex; flex-direction:column; gap:5px; margin-bottom:14px; font-size:13px; font-weight:600; color:#333; }
+    .modal-field input { padding:11px 14px; border:1.5px solid rgba(29,26,22,0.14); border-radius:10px; font:inherit; font-size:14px; outline:none; }
+    .modal-field input:focus { border-color:#0f766e; box-shadow:0 0 0 3px rgba(15,118,110,0.1); }
+    .modal-actions { display:flex; gap:10px; margin-top:18px; }
+    .modal-actions .save-btn { background:#0f766e; color:#fff; border:none; border-radius:10px; padding:11px 22px; font:inherit; font-weight:700; font-size:14px; cursor:pointer; }
+    .modal-actions .save-btn:hover { background:#0d5f57; }
+    .modal-actions .save-btn:disabled { background:#7fb8b4; cursor:default; }
+    .modal-actions .cancel-btn { background:transparent; color:#555; border:1.5px solid #ccc; border-radius:10px; padding:11px 22px; font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+    .modal-actions .cancel-btn:hover { background:#f5f5f5; }
+    #pwModalErr { color:#b91c1c; font-size:13px; font-weight:600; margin-top:10px; display:none; }
+    #pwModalOk  { color:#0f766e; font-size:13px; font-weight:600; margin-top:10px; display:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+      <div>
+        <p style="margin:0;font-size:0.8rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#0f766e;">Admin</p>
+        <h1 style="margin:4px 0 0;font-size:1.6rem;">Manage Users</h1>
+      </div>
+      <a href="landing.html" class="ghost-button" style="text-decoration:none;">Back</a>
+    </div>
+
+    <!-- Add user -->
+    <div class="card">
+      <h2>Add new user</h2>
+      <form class="add-form" id="addForm" autocomplete="off">
+        <div class="row">
+          <label>Username <input id="newUsername" type="text" placeholder="Username" required></label>
+          <label>Password <input id="newPassword" type="password" placeholder="Password" required></label>
+        </div>
+        <label style="max-width:220px;">Role
+          <select id="newRole">
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+        <div class="submit-row">
+          <button type="submit" id="addBtn">Add user</button>
+          <span id="addMsg"></span>
+          <span id="addErr"></span>
+        </div>
+      </form>
+    </div>
+
+    <!-- User list -->
+    <div class="card">
+      <h2>Current users</h2>
+      <div id="userListWrap">Loading…</div>
+    </div>
+  </div>
+
+  <!-- Change password modal -->
+  <div id="pwModal">
+    <div class="modal-box">
+      <h3 id="pwModalTitle">Change password</h3>
+      <p class="modal-sub" id="pwModalSub"></p>
+      <form id="pwForm" autocomplete="off">
+        <div class="modal-field" id="oldPwField">
+          <label>Current password</label>
+          <input id="pwOld" type="password" placeholder="Enter current password">
+        </div>
+        <div class="modal-field">
+          <label>New password</label>
+          <input id="pwNew" type="password" placeholder="Enter new password" required>
+        </div>
+        <div class="modal-field">
+          <label>Confirm new password</label>
+          <input id="pwConfirm" type="password" placeholder="Repeat new password" required>
+        </div>
+        <p id="pwModalErr"></p>
+        <p id="pwModalOk"></p>
+        <div class="modal-actions">
+          <button type="submit" class="save-btn" id="pwSaveBtn">Save</button>
+          <button type="button" class="cancel-btn" onclick="closePwModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    let selfId       = null;
+    let pwTargetId   = null;
+    let pwTargetSelf = false;
+
+    async function init() {
+      const user = await requireAdmin();
+      if (!user) return;
+      selfId = user.id;
+      loadUsers();
+    }
+
+    async function loadUsers() {
+      const wrap = document.getElementById('userListWrap');
+      try {
+        const res = await fetch(`${apiBase}/api/users`, { credentials: 'include' });
+        if (!res.ok) throw new Error();
+        const users = await res.json();
+
+        if (!users.length) { wrap.textContent = 'No users found.'; return; }
+
+        wrap.innerHTML = `
+          <table class="users-table">
+            <thead><tr><th>Username</th><th>Role</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+              ${users.map(u => {
+                const isSelf = u.id === selfId;
+                const date   = u.created_at ? u.created_at.slice(0, 10) : '—';
+                return `
+                  <tr>
+                    <td>${esc(u.username)}${isSelf ? '<span class="you-tag">(you)</span>' : ''}</td>
+                    <td><span class="badge badge-${u.role}">${u.role}</span></td>
+                    <td>${date}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="pw-btn" onclick="openPwModal('${esc(u.id)}','${esc(u.username)}',${isSelf})">Change password</button>
+                      <button class="del-btn" ${isSelf ? 'disabled title="Cannot delete your own account"' : ''} onclick="deleteUser('${esc(u.id)}','${esc(u.username)}',this)">Delete</button>
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>`;
+      } catch {
+        wrap.textContent = 'Failed to load users.';
+      }
+    }
+
+    // ── Add user ──────────────────────────────────────────────────────────────
+    document.getElementById('addForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn   = document.getElementById('addBtn');
+      const msgEl = document.getElementById('addMsg');
+      const errEl = document.getElementById('addErr');
+      msgEl.style.display = errEl.style.display = 'none';
+      btn.disabled = true; btn.textContent = 'Adding…';
+
+      try {
+        const res = await fetch(`${apiBase}/api/users`, {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('newUsername').value.trim(),
+            password: document.getElementById('newPassword').value,
+            role:     document.getElementById('newRole').value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) { errEl.textContent = data.error; errEl.style.display = 'inline'; return; }
+        msgEl.textContent = '✓ User added!'; msgEl.style.display = 'inline';
+        e.target.reset();
+        loadUsers();
+        setTimeout(() => { msgEl.style.display = 'none'; }, 3000);
+      } catch {
+        errEl.textContent = 'Server error.'; errEl.style.display = 'inline';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Add user';
+      }
+    });
+
+    // ── Delete user ───────────────────────────────────────────────────────────
+    async function deleteUser(id, username, btn) {
+      if (!confirm(`Delete user "${username}"?\nThis cannot be undone.`)) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${apiBase}/api/users/${encodeURIComponent(id)}`, {
+          method: 'DELETE', credentials: 'include',
+        });
+        if (!res.ok) { const d = await res.json(); alert(d.error); btn.disabled = false; return; }
+        loadUsers();
+      } catch {
+        alert('Failed to delete user.'); btn.disabled = false;
+      }
+    }
+
+    // ── Change password modal ─────────────────────────────────────────────────
+    function openPwModal(userId, username, isSelf) {
+      pwTargetId   = userId;
+      pwTargetSelf = isSelf;
+
+      document.getElementById('pwModalTitle').textContent = isSelf
+        ? 'Change your password'
+        : `Change password — ${username}`;
+
+      document.getElementById('pwModalSub').textContent = isSelf
+        ? 'You must enter your current password to proceed.'
+        : 'As admin you can set a new password without the current one.';
+
+      // Show old-password field only for own account
+      document.getElementById('oldPwField').style.display = isSelf ? 'flex' : 'none';
+      document.getElementById('pwOld').required = isSelf;
+
+      document.getElementById('pwForm').reset();
+      document.getElementById('pwModalErr').style.display = 'none';
+      document.getElementById('pwModalOk').style.display  = 'none';
+      document.getElementById('pwModal').classList.add('open');
+      setTimeout(() => {
+        const first = isSelf ? document.getElementById('pwOld') : document.getElementById('pwNew');
+        first.focus();
+      }, 50);
+    }
+
+    function closePwModal() {
+      document.getElementById('pwModal').classList.remove('open');
+      pwTargetId = pwTargetSelf = null;
+    }
+
+    // Close on backdrop click
+    document.getElementById('pwModal').addEventListener('click', e => {
+      if (e.target === document.getElementById('pwModal')) closePwModal();
+    });
+
+    document.getElementById('pwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldPw     = document.getElementById('pwOld').value;
+      const newPw     = document.getElementById('pwNew').value;
+      const confirmPw = document.getElementById('pwConfirm').value;
+      const errEl     = document.getElementById('pwModalErr');
+      const okEl      = document.getElementById('pwModalOk');
+      const btn       = document.getElementById('pwSaveBtn');
+      errEl.style.display = okEl.style.display = 'none';
+
+      if (newPw !== confirmPw) {
+        errEl.textContent = 'New password and confirm password do not match.';
+        errEl.style.display = 'block'; return;
+      }
+      if (!newPw) {
+        errEl.textContent = 'New password cannot be empty.';
+        errEl.style.display = 'block'; return;
+      }
+
+      btn.disabled = true; btn.textContent = 'Saving…';
+
+      try {
+        const body = { new_password: newPw };
+        if (pwTargetSelf) body.old_password = oldPw;
+
+        const res = await fetch(`${apiBase}/api/users/${encodeURIComponent(pwTargetId)}/password`, {
+          method: 'PUT', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || 'Failed to change password.';
+          errEl.style.display = 'block';
+        } else {
+          okEl.textContent = '✓ Password changed successfully.';
+          okEl.style.display = 'block';
+          document.getElementById('pwForm').reset();
+          setTimeout(closePwModal, 1500);
+        }
+      } catch {
+        errEl.textContent = 'Server error.'; errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Save';
+      }
+    });
+
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    init();
+  </script>
+</body>
+</html>

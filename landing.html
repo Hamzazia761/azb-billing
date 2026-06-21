@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Welcome — Resident Billing</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+      html,body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial}
+      .page-container{max-width:1200px;margin:0 auto;padding:40px 20px}
+      .nav-card{background:white;padding:40px;border-radius:12px;box-shadow:0 8px 30px rgba(22,33,18,0.08);text-align:center;margin-bottom:40px}
+      .nav-card h1{margin:0 0 8px;font-size:1.6rem}
+      .nav-card p{color:#555;margin:0 0 20px}
+      .nav-buttons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+      a.nav-button{display:inline-block;background:#0f766e;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:700}
+      a.nav-button.secondary{background:#2563eb}
+      a.nav-button.admin-btn{background:#7c3aed}
+    </style>
+  </head>
+  <body style="background:#f6fbfa;padding:20px;">
+    <div class="page-container">
+      <div class="nav-card">
+        <h1>Resident Billing</h1>
+        <p>Manage billing records and search saved entries.</p>
+        <div class="nav-buttons">
+          <a class="nav-button" href="add-resident.html">Add new resident</a>
+          <a class="nav-button secondary" href="index.html">Add new bill</a>
+          <a class="nav-button" style="background:#7c3aed" href="search.html">Search records</a>
+          <a class="nav-button" style="background:#059669" href="pay-bill.html">Pay bill</a>
+          <a class="nav-button admin-btn" href="manage-users.html" id="manageUsersLink" style="display:none;background:#b45309;">Manage users</a>
+        </div>
+      </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+      requireAuth().then(user => {
+        if (!user) return;
+        if (user.role === 'admin') {
+          document.getElementById('manageUsersLink').style.display = 'inline-block';
+        }
+      });
+    </script>
+  </body>
+</html>

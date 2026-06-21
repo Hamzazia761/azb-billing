@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Login — AZB Colony</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; }
+    .login-card {
+      background:white;
+      border-radius:18px;
+      box-shadow:0 8px 40px rgba(22,33,18,0.12);
+      padding:48px 40px;
+      width:100%;
+      max-width:400px;
+    }
+    .login-card .eyebrow { font-size:0.8rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#0f766e; margin:0 0 8px; }
+    .login-card h1 { margin:0 0 32px; font-size:1.8rem; }
+    .login-card label { display:flex; flex-direction:column; gap:6px; margin-bottom:18px; font-weight:600; font-size:14px; color:#333; }
+    .login-card input {
+      padding:13px 16px;
+      border:1.5px solid rgba(29,26,22,0.15);
+      border-radius:12px;
+      font:inherit;
+      font-size:15px;
+      color:#1d1a16;
+      outline:none;
+      transition:border-color 150ms, box-shadow 150ms;
+    }
+    .login-card input:focus { border-color:#0f766e; box-shadow:0 0 0 4px rgba(15,118,110,0.12); }
+    .login-card button[type=submit] {
+      width:100%;
+      background:#0f766e;
+      color:#fff;
+      border:none;
+      border-radius:12px;
+      padding:14px;
+      font:inherit;
+      font-size:16px;
+      font-weight:700;
+      cursor:pointer;
+      margin-top:8px;
+      transition:background 150ms;
+    }
+    .login-card button[type=submit]:hover { background:#0d5f57; }
+    .login-card button[type=submit]:disabled { background:#7fb8b4; cursor:default; }
+    #errorMsg { color:#b91c1c; font-size:14px; font-weight:600; margin-top:12px; display:none; }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <p class="eyebrow">Resident billing software</p>
+    <h1>AZB Colony</h1>
+    <form id="loginForm" autocomplete="off">
+      <label>
+        Username
+        <input id="username" type="text" placeholder="Enter username" autofocus required>
+      </label>
+      <label>
+        Password
+        <input id="password" type="password" placeholder="Enter password" required>
+      </label>
+      <button type="submit" id="loginBtn">Login</button>
+      <p id="errorMsg"></p>
+    </form>
+  </div>
+
+  <script>
+    // If already logged in, skip straight to landing
+    fetch('/api/me', { credentials: 'include' })
+      .then(r => { if (r.ok) window.location.replace('/landing.html'); })
+      .catch(() => {});
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const err = document.getElementById('errorMsg');
+      err.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Logging in…';
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value,
+          }),
+        });
+        if (res.ok) {
+          window.location.replace('/landing.html');
+        } else {
+          const data = await res.json();
+          err.textContent = data.error || 'Login failed.';
+          err.style.display = 'block';
+        }
+      } catch {
+        err.textContent = 'Could not reach server — is it running?';
+        err.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Login';
+      }
+    });
+  </script>
+</body>
+</html>
